@@ -1,0 +1,15 @@
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\bin\Debug\net8.0\Logica.deps.json
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\bin\Debug\net8.0\Logica.dll
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\bin\Debug\net8.0\Logica.pdb
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\bin\Debug\net8.0\Datos.dll
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\bin\Debug\net8.0\Datos.pdb
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.csproj.AssemblyReference.cache
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.AssemblyInfoInputs.cache
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.AssemblyInfo.cs
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.csproj.CoreCompileInputs.cache
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.csproj.Up2Date
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.dll
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\refint\Logica.dll
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\Logica.pdb
+C:\Users\PC\Documents\RipsJson\Logica\Logica\Logica\obj\Debug\net8.0\ref\Logica.dll
