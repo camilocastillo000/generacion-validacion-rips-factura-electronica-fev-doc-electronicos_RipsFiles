@@ -1,0 +1,16 @@
+C:\Users\PC\Documents\RipsJson\Presentacion\bin\Debug\net8.0-windows\Presentacion.exe
+C:\Users\PC\Documents\RipsJson\Presentacion\bin\Debug\net8.0-windows\Presentacion.deps.json
+C:\Users\PC\Documents\RipsJson\Presentacion\bin\Debug\net8.0-windows\Presentacion.runtimeconfig.json
+C:\Users\PC\Documents\RipsJson\Presentacion\bin\Debug\net8.0-windows\Presentacion.dll
+C:\Users\PC\Documents\RipsJson\Presentacion\bin\Debug\net8.0-windows\Presentacion.pdb
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.Form1.resources
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.csproj.GenerateResource.cache
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.AssemblyInfoInputs.cache
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.AssemblyInfo.cs
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.csproj.CoreCompileInputs.cache
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.dll
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\refint\Presentacion.dll
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.pdb
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\Presentacion.genruntimeconfig.cache
+C:\Users\PC\Documents\RipsJson\Presentacion\obj\Debug\net8.0-windows\ref\Presentacion.dll
