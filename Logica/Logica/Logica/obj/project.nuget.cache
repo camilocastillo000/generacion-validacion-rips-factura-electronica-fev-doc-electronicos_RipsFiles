@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "TAPP/lYPhhc=",
+  "dgSpecHash": "4uYspekDsSI=",
   "success": true,
-  "projectFilePath": "C:\\Users\\PC\\Documents\\RipsJson\\Logica\\Logica\\Logica\\Logica.csproj",
+  "projectFilePath": "C:\\Users\\PC\\Desktop\\RipsJson\\Logica\\Logica\\Logica\\Logica.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\PC\\.nuget\\packages\\epplus\\7.5.2\\epplus.7.5.2.nupkg.sha512",
     "C:\\Users\\PC\\.nuget\\packages\\epplus.interfaces\\7.5.0\\epplus.interfaces.7.5.0.nupkg.sha512",
