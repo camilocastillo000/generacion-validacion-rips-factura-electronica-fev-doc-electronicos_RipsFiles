@@ -142,7 +142,7 @@ namespace Logica
             return table;
         }
 
-        private static string GenerateJson(DataRow tranRow, DataTable usuarios, DataTable procedimientosTable, DataTable consultasTable, DataTable urgenciasTable, 
+        private static string GenerateJson(DataRow tranRow, DataTable usuarios, DataTable procedimientosTable, DataTable consultasTable, DataTable urgenciasTable,
             DataTable hospitalizacionTable, DataTable recienNacidosTable, DataTable medicamentosSheet, DataTable otrosServiciosTable)
         {
             string factura = tranRow[1]?.ToString(); // Columna 1: Número de factura
@@ -155,7 +155,7 @@ namespace Logica
             ProcesarServicios("consultas", consultasTable, usuarios, factura, serviciosPorUsuario);
 
             // Procesar procedimientos
-            ProcesarServicios("procedimientos", procedimientosTable, usuarios, factura, serviciosPorUsuario);            
+            ProcesarServicios("procedimientos", procedimientosTable, usuarios, factura, serviciosPorUsuario);
 
             // Procesar urgencias
             ProcesarServicios("urgencias", urgenciasTable, usuarios, factura, serviciosPorUsuario);
@@ -188,16 +188,25 @@ namespace Logica
 
                 var usuarioJson = new
                 {
-                    tipoDocumentoIdentificacion = usuarioRow[0]?.ToString(),
-                    numDocumentoIdentificacion = usuarioRow[1]?.ToString(),
-                    tipoUsuario = usuarioRow[2]?.ToString(),
+                    tipoDocumentoIdentificacion = usuarioRow[0] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[0]?.ToString()) ? null : usuarioRow[0].ToString(),
+                    numDocumentoIdentificacion = usuarioRow[1] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[1]?.ToString()) ? null : usuarioRow[1].ToString(),
+                    tipoUsuario = usuarioRow[2] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[2]?.ToString()) ? null : usuarioRow[2].ToString(),
                     fechaNacimiento = FormatearFechaNC(usuarioRow[3]?.ToString()),
-                    codSexo = usuarioRow[4]?.ToString(),
-                    codPaisResidencia = usuarioRow[5]?.ToString(),
-                    codPaisOrigen = usuarioRow[6]?.ToString(),
-                    codMunicipioResidencia = usuarioRow[7]?.ToString(),
-                    codZonaTerritorialResidencia = usuarioRow[8]?.ToString(),
-                    incapacidad = usuarioRow[9]?.ToString(),
+                    codSexo = usuarioRow[4] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[4]?.ToString()) ? null : usuarioRow[4].ToString(),
+                    codPaisResidencia = usuarioRow[5] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[5]?.ToString()) ? null : usuarioRow[5].ToString(),
+                    codPaisOrigen = usuarioRow[6] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[6]?.ToString()) ? null : usuarioRow[6].ToString(),
+                    codMunicipioResidencia = usuarioRow[7] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[7]?.ToString()) ? null : usuarioRow[7].ToString(),
+                    codZonaTerritorialResidencia = usuarioRow[8] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[8]?.ToString()) ? null : usuarioRow[8].ToString(),
+                    incapacidad = usuarioRow[9] == DBNull.Value ||
+                    string.IsNullOrWhiteSpace(usuarioRow[9]?.ToString()) ? null : usuarioRow[9].ToString(),
                     consecutivo = int.TryParse(usuarioRow[10]?.ToString(), out int consecutivoValue) ? consecutivoValue : 0,
                     servicios = servicios
                 };
@@ -209,8 +218,10 @@ namespace Logica
             {
                 numDocumentoIdObligado = tranRow[0]?.ToString(), // Columna 0: NIT
                 numFactura = factura,
-                tipoNota = tranRow[2]?.ToString(), // Columna 2: Tipo Nota
-                numNota = tranRow[3]?.ToString(), // Columna 3: Número de Nota
+                tipoNota = tranRow[2] == DBNull.Value ||
+                string.IsNullOrWhiteSpace(tranRow[2]?.ToString()) ? null : tranRow[2].ToString(), // Columna 2: Tipo Nota
+                numNota = tranRow[3] == DBNull.Value ||
+                string.IsNullOrWhiteSpace(tranRow[3]?.ToString()) ? null : tranRow[3].ToString(), // Columna 3: Número de Nota
                 usuarios = usuariosList
             };
 
@@ -224,9 +235,43 @@ namespace Logica
                 // Parsear el JSON original
                 var jsonObject = JObject.Parse(originalJson);
 
-                // Actualizar los valores del nivel superior
-                jsonObject["numFactura"] = null;
-                jsonObject["tipoNota"] = "RS";
+                ////////////// Actualizar los valores del nivel superior
+
+                //el numero de factura informado en rips debe ser igual al informado en la fac electronica de venta -- Resolución No. 1036 de 2022
+                //cuando es RIPS con factura electronica de venta, tiene que coincidir el num de fac, si es sin factura electronica de venta, el num de fac es null
+                jsonObject["numFactura"] = "null";//
+               
+                /*
+                 * Si los RIPS no corresponden a
+                    nota crédito, nota débito o nota
+                    ajuste RIPS, no se debe
+                    informar el tipo de nota.
+                    Valores permitidos NA, NC, ND
+                    o null según:
+                    NC: Nota crédito
+                    ND: Nota débito
+                    NA: Nota ajuste
+                    null: ningún tipo de nota
+
+                    Resolución No. 1036 de 2022
+                 */
+
+                if ((string?)jsonObject["tipoNota"] == "NA")
+                {
+                    jsonObject["tipoNota"] = "NA";
+                }
+                else if ((string?)jsonObject["tipoNota"] == "NC")
+                {
+                    jsonObject["tipoNota"] = "NC";
+                }
+                else if ((string?)jsonObject["tipoNota"] == "ND")
+                {
+                    jsonObject["tipoNota"] = "ND";
+                }
+                else
+                {
+                    jsonObject["tipoNota"] = "null";
+                }
 
                 // Recorrer la lista de usuarios
                 var usuarios = jsonObject["usuarios"] as JArray;
@@ -378,26 +423,44 @@ namespace Logica
                     case "consultas":
                         serviciosPorUsuario[ccServicio][nombreServicio].Add(new
                         {
-                            codPrestador = servicioRow[0]?.ToString(),
+                            codPrestador = servicioRow[0] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[0]?.ToString()) ? null : servicioRow[0].ToString(),
                             fechaInicioAtencion = FormatearFecha(servicioRow[1]?.ToString()),
-                            numAutorizacion = servicioRow[2]?.ToString(),
-                            codConsulta = servicioRow[3]?.ToString(),
-                            modalidadGrupoServicioTecSal = servicioRow[4]?.ToString(),
-                            grupoServicios = servicioRow[5]?.ToString(),
-                            codServicio = servicioRow[6]?.ToString(),
-                            finalidadTecnologiaSalud = servicioRow[7]?.ToString(),
-                            causaMotivoAtencion = servicioRow[8]?.ToString(),
-                            codDiagnosticoPrincipal = servicioRow[9]?.ToString(),
-                            codDiagnosticoRelacionado1 = servicioRow[10]?.ToString(),
-                            codDiagnosticoRelacionado2 = servicioRow[11]?.ToString(),
-                            codDiagnosticoRelacionado3 = servicioRow[12]?.ToString(),
-                            tipoDiagnosticoPrincipal = servicioRow[13]?.ToString(),
-                            tipoDocumentoIdentificacion = servicioRow[14]?.ToString(),
-                            numDocumentoIdentificacion = servicioRow[15]?.ToString(),
+                            numAutorizacion = servicioRow[2] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[2]?.ToString()) ? null : servicioRow[2].ToString(),
+                            codConsulta = servicioRow[3] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[3]?.ToString()) ? null : servicioRow[3].ToString(),
+                            modalidadGrupoServicioTecSal = servicioRow[4] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[4]?.ToString()) ? null : servicioRow[4].ToString(),
+                            grupoServicios = servicioRow[5] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[5]?.ToString()) ? null : servicioRow[5].ToString(),
+                            codServicio = servicioRow[6] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[6]?.ToString()) ? null : servicioRow[6].ToString(),
+                            finalidadTecnologiaSalud = servicioRow[7] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[7]?.ToString()) ? null : servicioRow[7].ToString(),
+                            causaMotivoAtencion = servicioRow[8] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[8]?.ToString()) ? null : servicioRow[8].ToString(),
+                            codDiagnosticoPrincipal = servicioRow[9] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[9]?.ToString()) ? null : servicioRow[9].ToString(),
+                            codDiagnosticoRelacionado1 = servicioRow[10] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[10]?.ToString()) ? null : servicioRow[10].ToString(),
+                            codDiagnosticoRelacionado2 = servicioRow[11] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[11]?.ToString()) ? null : servicioRow[11].ToString(),
+                            codDiagnosticoRelacionado3 = servicioRow[12] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[12]?.ToString()) ? null : servicioRow[12].ToString(),
+                            tipoDiagnosticoPrincipal = servicioRow[13] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[13]?.ToString()) ? null : servicioRow[13].ToString(),
+                            tipoDocumentoIdentificacion = servicioRow[14] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[14]?.ToString()) ? null : servicioRow[14].ToString(),
+                            numDocumentoIdentificacion = servicioRow[15] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[15]?.ToString()) ? null : servicioRow[15].ToString(),
                             vrServicio = 0,
-                            conceptoRecaudo = servicioRow[17]?.ToString(),
-                            valorPagoModerador = servicioRow[18]?.ToString(),
-                            numFEVPagoModerador = servicioRow[19]?.ToString(),
+                            conceptoRecaudo = servicioRow[17] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[17]?.ToString()) ? null : servicioRow[17].ToString(),
+                            valorPagoModerador = servicioRow[18] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[18]?.ToString()) ? null : servicioRow[18].ToString(),
+                            numFEVPagoModerador = servicioRow[19] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[19]?.ToString()) ? null : servicioRow[19].ToString(),
                             consecutivo = servicioRow[20]
                         });
                         break;
@@ -405,25 +468,42 @@ namespace Logica
                     case "procedimientos":
                         serviciosPorUsuario[ccServicio][nombreServicio].Add(new
                         {
-                            codPrestador = servicioRow[0]?.ToString(),
+                            codPrestador = servicioRow[0] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[0]?.ToString()) ? null : servicioRow[0].ToString(),
                             fechaInicioAtencion = FormatearFecha(servicioRow[1]?.ToString()),
-                            idMIPRES = servicioRow[2]?.ToString(),
-                            numAutorizacion = servicioRow[3]?.ToString(),
-                            codProcedimiento = servicioRow[4]?.ToString(),
-                            viaIngresoServicioSalud = servicioRow[5]?.ToString(),
-                            modalidadGrupoServicioTecSal = servicioRow[6]?.ToString(),
-                            grupoServicios = servicioRow[7]?.ToString(),
-                            codServicio = servicioRow[8]?.ToString(),
-                            finalidadTecnologiaSalud = servicioRow[9]?.ToString(),
-                            tipoDocumentoIdentificacion = servicioRow[10]?.ToString(),
-                            numDocumentoIdentificacion = servicioRow[11]?.ToString(),
-                            codDiagnosticoPrincipal = servicioRow[12]?.ToString(),
-                            codDiagnosticoRelacionado = servicioRow[13]?.ToString(),
-                            codComplicacion = servicioRow[14]?.ToString(),
+                            idMIPRES = servicioRow[2] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[2]?.ToString()) ? null : servicioRow[2].ToString(),
+                            numAutorizacion = servicioRow[3] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[3]?.ToString()) ? null : servicioRow[3].ToString(),
+                            codProcedimiento = servicioRow[4] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[4]?.ToString()) ? null : servicioRow[4].ToString(),
+                            viaIngresoServicioSalud = servicioRow[5] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[5]?.ToString()) ? null : servicioRow[5].ToString(),
+                            modalidadGrupoServicioTecSal = servicioRow[6] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[6]?.ToString()) ? null : servicioRow[6].ToString(),
+                            grupoServicios = servicioRow[7] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[7]?.ToString()) ? null : servicioRow[7].ToString(),
+                            codServicio = servicioRow[8] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[8]?.ToString()) ? null : servicioRow[8].ToString(),
+                            finalidadTecnologiaSalud = servicioRow[9] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[9]?.ToString()) ? null : servicioRow[9].ToString(),
+                            tipoDocumentoIdentificacion = servicioRow[10] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[10]?.ToString()) ? null : servicioRow[10].ToString(),
+                            numDocumentoIdentificacion = servicioRow[11] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[11]?.ToString()) ? null : servicioRow[11].ToString(),
+                            codDiagnosticoPrincipal = servicioRow[12] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[12]?.ToString()) ? null : servicioRow[12].ToString(),
+                            codDiagnosticoRelacionado = servicioRow[13] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[13]?.ToString()) ? null : servicioRow[13].ToString(),
+                            codComplicacion = servicioRow[14] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[14]?.ToString()) ? null : servicioRow[14].ToString(),
                             vrServicio = 0,
-                            conceptoRecaudo = servicioRow[16]?.ToString(),
-                            valorPagoModerador = servicioRow[17]?.ToString(),
-                            numFEVPagoModerador = servicioRow[18]?.ToString(),
+                            conceptoRecaudo = servicioRow[16] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[16]?.ToString()) ? null : servicioRow[16].ToString(),
+                            valorPagoModerador = servicioRow[17] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[17]?.ToString()) ? null : servicioRow[17].ToString(),
+                            numFEVPagoModerador = servicioRow[18] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[18]?.ToString()) ? null : servicioRow[18].ToString(),
                             consecutivo = servicioRow[19]
                         });
                         break;
@@ -431,15 +511,23 @@ namespace Logica
                     case "urgencias":
                         serviciosPorUsuario[ccServicio][nombreServicio].Add(new
                         {
-                            codPrestador = servicioRow[0]?.ToString(),
+                            codPrestador = servicioRow[0] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[0]?.ToString()) ? null : servicioRow[0].ToString(),
                             fechaInicioAtencion = FormatearFecha(servicioRow[1]?.ToString()),
-                            causaMotivoAtencion = servicioRow[2]?.ToString(),
-                            codDiagnosticoPrincipal = servicioRow[3]?.ToString(),
-                            codDiagnosticoRelacionadoE1 = servicioRow[4]?.ToString(),
-                            codDiagnosticoRelacionadoE2 = servicioRow[5]?.ToString(),
-                            codDiagnosticoRelacionadoE3 = servicioRow[6]?.ToString(),
-                            condicionDestino = servicioRow[7]?.ToString(),
-                            codDiagnosticoCausaMuerte = servicioRow[8]?.ToString(),
+                            causaMotivoAtencion = servicioRow[2] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[2]?.ToString()) ? null : servicioRow[2].ToString(),
+                            codDiagnosticoPrincipal = servicioRow[3] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[3]?.ToString()) ? null : servicioRow[3].ToString(),
+                            codDiagnosticoRelacionadoE1 = servicioRow[4] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[4]?.ToString()) ? null : servicioRow[4].ToString(),
+                            codDiagnosticoRelacionadoE2 = servicioRow[5] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[5]?.ToString()) ? null : servicioRow[5].ToString(),
+                            codDiagnosticoRelacionadoE3 = servicioRow[6] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[6]?.ToString()) ? null : servicioRow[6].ToString(),
+                            condicionDestino = servicioRow[7] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[7]?.ToString()) ? null : servicioRow[7].ToString(),
+                            codDiagnosticoCausaMuerte = servicioRow[8] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[8]?.ToString()) ? null : servicioRow[8].ToString(),
                             fechaEgreso = FormatearFecha(servicioRow[9]?.ToString()),
                             consecutivo = servicioRow[10]
                         });
@@ -448,18 +536,29 @@ namespace Logica
                     case "hospitalizacion":
                         serviciosPorUsuario[ccServicio][nombreServicio].Add(new
                         {
-                            codPrestador = servicioRow[0]?.ToString(),
-                            viaIngresoServicioSalud = servicioRow[1]?.ToString(),
+                            codPrestador = servicioRow[0] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[0]?.ToString()) ? null : servicioRow[0].ToString(),
+                            viaIngresoServicioSalud = servicioRow[1] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[1]?.ToString()) ? null : servicioRow[1].ToString(),
                             fechaInicioAtencion = FormatearFecha(servicioRow[2]?.ToString()),
-                            numAutorizacion = servicioRow[3]?.ToString(),
-                            causaMotivoAtencion = servicioRow[4]?.ToString(),
-                            codDiagnosticoPrincipal = servicioRow[5]?.ToString(),
-                            codDiagnosticoRelacionadoE1 = servicioRow[6]?.ToString(),
-                            codDiagnosticoRelacionadoE2 = servicioRow[7]?.ToString(),
-                            codDiagnosticoRelacionadoE3 = servicioRow[8]?.ToString(),
-                            codComplicacion = servicioRow[9]?.ToString(),
-                            condicionDestinoUsuarioEgreso = servicioRow[10]?.ToString(),
-                            codDiagnosticoCausaMuerte = servicioRow[11]?.ToString(),
+                            numAutorizacion = servicioRow[3] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[3]?.ToString()) ? null : servicioRow[3].ToString(),
+                            causaMotivoAtencion = servicioRow[4] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[4]?.ToString()) ? null : servicioRow[4].ToString(),
+                            codDiagnosticoPrincipal = servicioRow[5] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[5]?.ToString()) ? null : servicioRow[5].ToString(),
+                            codDiagnosticoRelacionadoE1 = servicioRow[6] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[6]?.ToString()) ? null : servicioRow[6].ToString(),
+                            codDiagnosticoRelacionadoE2 = servicioRow[7] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[7]?.ToString()) ? null : servicioRow[7].ToString(),
+                            codDiagnosticoRelacionadoE3 = servicioRow[8] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[8]?.ToString()) ? null : servicioRow[8].ToString(),
+                            codComplicacion = servicioRow[9] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[9]?.ToString()) ? null : servicioRow[9].ToString(),
+                            condicionDestinoUsuarioEgreso = servicioRow[10] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[10]?.ToString()) ? null : servicioRow[10].ToString(),
+                            codDiagnosticoCausaMuerte = servicioRow[11] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[11]?.ToString()) ? null : servicioRow[11].ToString(),
                             fechaEgreso = FormatearFecha(servicioRow[12]?.ToString()),
                             consecutivo = servicioRow[13]
                         });
@@ -468,17 +567,27 @@ namespace Logica
                     case "recienNacidos":
                         serviciosPorUsuario[ccServicio][nombreServicio].Add(new
                         {
-                            codPrestador = servicioRow[0]?.ToString(),
-                            tipoDocumentoIdentificacion = servicioRow[1]?.ToString(),
-                            numDocumentoIdentificacion = servicioRow[2]?.ToString(),
+                            codPrestador = servicioRow[0] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[0]?.ToString()) ? null : servicioRow[0].ToString(),
+                            tipoDocumentoIdentificacion = servicioRow[1] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[1]?.ToString()) ? null : servicioRow[1].ToString(),
+                            numDocumentoIdentificacion = servicioRow[2] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[2]?.ToString()) ? null : servicioRow[2].ToString(),
                             fechaNacimiento = FormatearFecha(servicioRow[3]?.ToString()),
-                            edadGestacional = servicioRow[4]?.ToString(),
-                            numConsultasPrenatal = servicioRow[5]?.ToString(),
-                            codSexoBiologico = servicioRow[6]?.ToString(),
-                            peso = servicioRow[7]?.ToString(),
-                            codDiagnosticoPrincipal = servicioRow[8]?.ToString(),
-                            condicionDestino = servicioRow[9]?.ToString(),
-                            codDiagnosticoCausaMuerte = servicioRow[10]?.ToString(),
+                            edadGestacional = servicioRow[4] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[4]?.ToString()) ? null : servicioRow[4].ToString(),
+                            numConsultasPrenatal = servicioRow[5] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[5]?.ToString()) ? null : servicioRow[5].ToString(),
+                            codSexoBiologico = servicioRow[6] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[6]?.ToString()) ? null : servicioRow[6].ToString(),
+                            peso = servicioRow[7] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[7]?.ToString()) ? null : servicioRow[7].ToString(),
+                            codDiagnosticoPrincipal = servicioRow[8] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[8]?.ToString()) ? null : servicioRow[8].ToString(),
+                            condicionDestino = servicioRow[9] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[9]?.ToString()) ? null : servicioRow[9].ToString(),
+                            codDiagnosticoCausaMuerte = servicioRow[10] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[10]?.ToString()) ? null : servicioRow[10].ToString(),
                             fechaEgreso = FormatearFecha(servicioRow[11]?.ToString()),
                             consecutivo = servicioRow[12]
                         });
@@ -487,27 +596,47 @@ namespace Logica
                     case "medicamentos":
                         serviciosPorUsuario[ccServicio][nombreServicio].Add(new
                         {
-                            codPrestador = servicioRow[0]?.ToString(),
-                            numAutorizacion = servicioRow[1]?.ToString(),
-                            idMIPRES = servicioRow[2]?.ToString(),
+                            codPrestador = servicioRow[0] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[0]?.ToString()) ? null : servicioRow[0].ToString(),
+                            numAutorizacion = servicioRow[1] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[1]?.ToString()) ? null : servicioRow[1].ToString(),
+                            idMIPRES = servicioRow[2] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[2]?.ToString()) ? null : servicioRow[2].ToString(),
                             fechaDispensAmon = FormatearFecha(servicioRow[3]?.ToString()),
-                            codDiagnosticoPrincipal = servicioRow[4]?.ToString(),
-                            codDiagnosticoRelacionado = servicioRow[5]?.ToString(),
-                            tipoMedicamento = servicioRow[6]?.ToString(),
-                            codTecnologiaSalud = servicioRow[7]?.ToString(),
-                            nomTecnologiaSalud = servicioRow[8]?.ToString(),
-                            unidadMedida = servicioRow[9]?.ToString(),
-                            formaFarmaceutica = servicioRow[10]?.ToString(),
-                            unidadMinDispensa = servicioRow[11]?.ToString(),
-                            cantidadMedicamento = servicioRow[12]?.ToString(),
-                            diasTratamiento = servicioRow[13]?.ToString(),
-                            tipoDocumentoIdentificacion = servicioRow[14]?.ToString(),
-                            numDocumentoIdentificacion = servicioRow[15]?.ToString(),
-                            vrUnitMedicamento = servicioRow[16]?.ToString(),
-                            vrServicio = servicioRow[17]?.ToString(),
-                            conceptoRecaudo = servicioRow[18]?.ToString(),
-                            valorPagoModerador = servicioRow[19]?.ToString(),
-                            numFEVPagoModerador = servicioRow[20]?.ToString(),
+                            codDiagnosticoPrincipal = servicioRow[4] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[4]?.ToString()) ? null : servicioRow[4].ToString(),
+                            codDiagnosticoRelacionado = servicioRow[5] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[5]?.ToString()) ? null : servicioRow[5].ToString(),
+                            tipoMedicamento = servicioRow[6] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[6]?.ToString()) ? null : servicioRow[6].ToString(),
+                            codTecnologiaSalud = servicioRow[7] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[7]?.ToString()) ? null : servicioRow[7].ToString(),
+                            nomTecnologiaSalud = servicioRow[8] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[8]?.ToString()) ? null : servicioRow[8].ToString(),
+                            unidadMedida = servicioRow[9] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[9]?.ToString()) ? null : servicioRow[9].ToString(),
+                            formaFarmaceutica = servicioRow[10] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[10]?.ToString()) ? null : servicioRow[10].ToString(),
+                            unidadMinDispensa = servicioRow[11] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[11]?.ToString()) ? null : servicioRow[11].ToString(),
+                            cantidadMedicamento = servicioRow[12] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[12]?.ToString()) ? null : servicioRow[12].ToString(),
+                            diasTratamiento = servicioRow[13] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[13]?.ToString()) ? null : servicioRow[13].ToString(),
+                            tipoDocumentoIdentificacion = servicioRow[14] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[14]?.ToString()) ? null : servicioRow[14].ToString(),
+                            numDocumentoIdentificacion = servicioRow[15] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[15]?.ToString()) ? null : servicioRow[15].ToString(),
+                            vrUnitMedicamento = servicioRow[16] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[16]?.ToString()) ? null : servicioRow[16].ToString(),
+                            vrServicio = servicioRow[17] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[17]?.ToString()) ? null : servicioRow[17].ToString(),
+                            conceptoRecaudo = servicioRow[18] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[18]?.ToString()) ? null : servicioRow[18].ToString(),
+                            valorPagoModerador = servicioRow[19] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[19]?.ToString()) ? null : servicioRow[19].ToString(),
+                            numFEVPagoModerador = servicioRow[20] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[20]?.ToString()) ? null : servicioRow[20].ToString(),
                             consecutivo = servicioRow[21]
                         });
                         break;
@@ -515,21 +644,35 @@ namespace Logica
                     case "otrosServicios":
                         serviciosPorUsuario[ccServicio][nombreServicio].Add(new
                         {
-                            codPrestador = servicioRow[0]?.ToString(),
-                            numAutorizacion = servicioRow[1]?.ToString(),
-                            idMIPRES = servicioRow[2]?.ToString(),
+                            codPrestador = servicioRow[0] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[0]?.ToString()) ? null : servicioRow[0].ToString(),
+                            numAutorizacion = servicioRow[1] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[1]?.ToString()) ? null : servicioRow[1].ToString(),
+                            idMIPRES = servicioRow[2] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[2]?.ToString()) ? null : servicioRow[2].ToString(),
                             fechaSuministroTecnologia = FormatearFecha(servicioRow[3]?.ToString()),
-                            tipoOS = servicioRow[4]?.ToString(),
-                            codTecnologiaSalud = servicioRow[5]?.ToString(),
-                            nomTecnologiaSalud = servicioRow[6]?.ToString(),
-                            cantidadOS = servicioRow[7]?.ToString(),
-                            tipoDocumentoIdentificacion = servicioRow[8]?.ToString(),
-                            numDocumentoIdentificacion = servicioRow[9]?.ToString(),
-                            vrUnitOS = servicioRow[10]?.ToString(),
-                            vrServicio = servicioRow[11]?.ToString(),
-                            conceptoRecaudo = servicioRow[12]?.ToString(),
-                            valorPagoModerador = servicioRow[13]?.ToString(),
-                            numFEVPagoModerador = servicioRow[14]?.ToString(),
+                            tipoOS = servicioRow[4] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[4]?.ToString()) ? null : servicioRow[4].ToString(),
+                            codTecnologiaSalud = servicioRow[5] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[5]?.ToString()) ? null : servicioRow[5].ToString(),
+                            nomTecnologiaSalud = servicioRow[6] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[6]?.ToString()) ? null : servicioRow[6].ToString(),
+                            cantidadOS = servicioRow[7] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[7]?.ToString()) ? null : servicioRow[7].ToString(),
+                            tipoDocumentoIdentificacion = servicioRow[8] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[8]?.ToString()) ? null : servicioRow[8].ToString(),
+                            numDocumentoIdentificacion = servicioRow[9] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[9]?.ToString()) ? null : servicioRow[9].ToString(),
+                            vrUnitOS = servicioRow[10] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[10]?.ToString()) ? null : servicioRow[10].ToString(),
+                            vrServicio = servicioRow[11] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[11]?.ToString()) ? null : servicioRow[11].ToString(),
+                            conceptoRecaudo = servicioRow[12] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[12]?.ToString()) ? null : servicioRow[12].ToString(),
+                            valorPagoModerador = servicioRow[13] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[13]?.ToString()) ? null : servicioRow[13].ToString(),
+                            numFEVPagoModerador = servicioRow[14] == DBNull.Value ||
+                            string.IsNullOrWhiteSpace(servicioRow[14]?.ToString()) ? null : servicioRow[14].ToString(),
                             consecutivo = servicioRow[15]
                         });
                         break;
